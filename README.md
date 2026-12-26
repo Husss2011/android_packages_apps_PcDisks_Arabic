@@ -43,7 +43,7 @@ GNOME Disks is the reference for features and layout (behavior only, no code or 
   Mount/Unmount (Unlock/Lock for LUKS), Open in Files, the gear menu and Delete. The gear menu: Format partition
   (ext4, exFAT, NTFS, FAT32, F2FS, Btrfs when `mkfs.btrfs` exists, LUKS with ext4), Edit partition (type, GPT name,
   required, legacy BIOS bootable, hidden, no automount; MBR bootable), Edit file system (label), Change passphrase,
-  Resize, Check and Repair (the result in plain words), Take ownership, Mount options (mount at startup, read only,
+  Resize (ext4, Btrfs, NTFS when `ntfsresize` exists; F2FS grow only), Check and Repair (the result in plain words), Take ownership, Mount options (mount at startup, read only,
   folder name), Create and Restore partition image, Benchmark partition, Delete. Free space: Create partition.
 - **Images**: the file is picked with the system file picker (`CREATE_DOCUMENT`/`OPEN_DOCUMENT`) and its
   descriptor goes to pc-disksd with the request (`SCM_RIGHTS`, as pc-installd's `PACKAGE_INFO`); progress with a
@@ -178,7 +178,7 @@ Every line is `WORD key=value key=value...\n`. Values are percent-encoded UTF-8:
 | Request | Data lines | Meaning |
 |---|---|---|
 | `HELLO` | none: `OK version=1` | |
-| `LIST` | `DISK ... optical= loop= media= image=`, `PART ... parent= mapping= luks= unlocked= attrs= boot=`, `OK formats=`; `DISK name= model= vendor= serial= transport=nvme/sata/usb/mmc/virtio/scsi/other size= lbs= rotational= removable= read_only= table=gpt/mbr/none install=`, then `PART name= disk= number= dev=MAJ:MIN start= size= fs= label= uuid= type= part_name= mount= mounts= ours= vold= system= install= logical= extended= esp= [used= avail=]`, then `FREE disk= start= size= extended=` | sizes and offsets in bytes; `number=0` is a disk formatted as a whole; `mount` is ours first, then vold's, then any |
+| `LIST` | `DISK ... optical= loop= media= image=`, `PART ... parent= mapping= luks= unlocked= attrs= boot=`, `OK formats=`; `DISK name= model= vendor= serial= transport=nvme/sata/usb/mmc/virtio/scsi/other size= lbs= rotational= removable= read_only= table=gpt/mbr/none install=`, then `PART name= disk= number= dev=MAJ:MIN start= size= fs= label= uuid= type= part_name= mount= mounts= ours= vold= system= install= logical= extended= esp= [used= avail=]`, then `FREE disk= start= size= extended=`; `OK formats= shrinks=` (`shrinks`: the file systems that can shrink here, those whose tool is in the build) | sizes and offsets in bytes; `number=0` is a disk formatted as a whole; `mount` is ours first, then vold's, then any |
 | `MOUNT part= [read_only=1]` | none: `OK path=` | mounts under `/mnt/pcdisks` (already ours: its path) |
 | `UNMOUNT part=` or `UNMOUNT path=` | | only our own mounts (`not_ours` otherwise) |
 | `FORMAT part= fs=ext4/exfat/ntfs/vfat label=` | `STEP step=wipe/format/type` | |
@@ -187,8 +187,8 @@ Every line is `WORD key=value key=value...\n`. Values are percent-encoded UTF-8:
 | `CREATE disk= start= size= fs= label=` | `STEP step=table/wipe/format/type`, then `OK part=` | in a free gap, then formatted |
 | `DELETE part=` | | primary and GPT partitions |
 | `EDIT_PART part= [type=] [name=] [attrs=] [boot=]` | | GPT type GUID, name and attribute bits; MBR type 0xNN and active flag |
-| `RESIZE_INFO part=` | none: `OK min= max=` | ext4 (`resize2fs -P`), Btrfs (used space plus room), F2FS (grow only) |
-| `RESIZE part= size=` | `STEP step=filesystem/table` | shrink: file system then partition; grow: the other way |
+| `RESIZE_INFO part=` | none: `OK min= max=` | ext4 (`resize2fs -P`), Btrfs (used space plus room), F2FS (grow only), NTFS (`ntfsresize --info` plus 1%, unmounted; refuses a hibernated or dirty Windows volume with `ntfs_hibernated` or `ntfs_dirty`) |
+| `RESIZE part= size=` | `STEP step=filesystem/table` | shrink: file system then partition; grow: the other way. The size is cut to a whole MiB and must be within `RESIZE_INFO`'s limits (`bad_size`). NTFS: a `--no-action` test run, then the real one, unmounted only; Windows checks the volume on its next start, and until then `RESIZE_INFO` answers `ntfs_dirty` |
 | `CHECK part= repair=0/1` | none: `OK result=clean/fixed/errors/errors_left/failed` | unmounted only |
 | `OWN part= recursive=0/1` | | root folder (and below) to uid and gid 1000 |
 | `SET_OPTIONS part= auto= read_only= name=` | | by file system UUID; LIST shows them as `auto= read_only_option= mount_name=` |
@@ -209,7 +209,7 @@ Every line is `WORD key=value key=value...\n`. Values are percent-encoded UTF-8:
 `bad_request`, `not_found`, `protected`, `mounted`, `busy`, `unsupported_fs`, `mount_failed`, `unmount_failed`,
 `not_ours`, `not_mounted`, `format_failed`, `label_failed`, `label_too_long`, `label_invalid`, `table_failed`,
 `no_table`, `no_space`, `kernel_busy`, `node_missing`, `read_only_entry`, `io_error`, `not_available`,
-`cancelled`, `resize_unsupported`, `resize_failed`, `bad_size`, `check_failed`, `no_uuid`, `image_too_big`,
+`cancelled`, `resize_unsupported`, `resize_failed`, `bad_size`, `ntfs_hibernated`, `ntfs_dirty`, `check_failed`, `no_uuid`, `image_too_big`,
 `read_failed`, `write_failed`, `too_small`, `power_failed`, `eject_failed`, `power_off_failed`,
 `wrong_passphrase`, `not_luks`, `luks2_unsupported`, `luks_cipher_unsupported`, `unlock_failed`, `no_free_slot`,
 `attach_failed`. The app adds `unreachable` and `file_unreadable`. A request with a file has its descriptor on the
@@ -293,9 +293,9 @@ and socket types, `pc_disks_mnt_file` for `/mnt/pcdisks` and `pc_disks_media_fil
 - Tools that are not in the build, so those cases are disabled in the app:
   - **Btrfs format**: `mkfs.btrfs` (btrfs-progs is not in the tree). Disks offers Btrfs as soon as
     `/system/bin/mkfs.btrfs` exists. Btrfs resize needs no tool (`BTRFS_IOC_RESIZE`).
-  - **NTFS resize**: `ntfsresize` is in `external/ntfs-3g/ntfsprogs/ntfsresize.c`, but
-    `external/ntfs-3g/Android.bp` builds only `mkfs.ntfs`, `fsck.ntfs` (ntfsfix) and `mount.ntfs`; it needs a
-    `cc_binary` for `ntfsresize` (with `libntfs-3g`) there.
+  - **NTFS resize**: `ntfsresize` (`external/ntfs-3g/ntfsprogs/ntfsresize.c`) is built by a `cc_binary` the device
+    tree adds to `external/ntfs-3g` (`device/pc/pc_x86_64/patches/external/ntfs-3g/`). Disks and the installer offer
+    NTFS resize only when `/system/bin/ntfsresize` exists (`shrinks=` of `LIST`).
   - **FAT resize**: neither `fatresize` nor dosfstools is in the tree (`newfs_msdos` and `fsck_msdos` cannot
     resize); it needs a new project.
   - **exFAT resize**: exfatprogs has no resize tool.
@@ -307,7 +307,7 @@ and socket types, `pc_disks_mnt_file` for `/mnt/pcdisks` and `pc_disks_media_fil
 - MBR: only primary partitions are created and deleted. Logical partitions inside an extended one are listed,
   mounted, formatted and relabeled, but their entries (the EBR chain) are not changed.
 - LUKS, BitLocker, LVM and RAID are recognized and shown, not opened.
-- Partitions are not resized or moved.
+- Partitions are not moved; resizing keeps the start of the partition.
 - Health needs ATA pass-through: USB bridges that do not pass ATA commands, memory cards and virtual disks show
   "Health not available".
 
@@ -325,7 +325,7 @@ This app is part of LineageOS for PCs and builds on:
   Kotlin compiler and the Jetpack Compose and AndroidX prebuilts it is built with.
 - The formatting tools the platform ships and Disks runs: [e2fsprogs](https://e2fsprogs.sourceforge.net)
   (`mke2fs`, `tune2fs`), [exfatprogs](https://github.com/exfatprogs/exfatprogs) (`mkfs.exfat`),
-  [NTFS-3G](https://github.com/tuxera/ntfs-3g) (`mkfs.ntfs`) and `newfs_msdos` (from FreeBSD, in AOSP).
+  [NTFS-3G](https://github.com/tuxera/ntfs-3g) (`mkfs.ntfs`, `ntfsresize`) and `newfs_msdos` (from FreeBSD, in AOSP).
 - [GNOME Disks](https://apps.gnome.org/DiskUtility/): the behavior and layout reference; no code or assets were
   taken from it.
 - The UEFI specification (GPT), the ATA/ATAPI command set and SAT (SMART), the NVM Express specification (health

@@ -429,6 +429,8 @@
     <string name="error_resize_unsupported">Este sistema de arquivos não pode ser redimensionado aqui.</string>
     <string name="error_resize_failed">O redimensionamento falhou. Verifique o sistema de arquivos e tente de novo.</string>
     <string name="error_bad_size">Escolha um tamanho entre o mínimo e o máximo.</string>
+    <string name="error_ntfs_hibernated">O Windows está hibernado ou usa a Inicialização rápida. Inicie o Windows, desative a Inicialização rápida, desligue-o e tente de novo.</string>
+    <string name="error_ntfs_dirty">O Windows precisa verificar esta partição antes. Inicie o Windows, desligue-o normalmente e tente de novo.</string>
     <string name="error_check_failed">O sistema de arquivos tem erros. Repare primeiro.</string>
     <string name="error_no_uuid">Este sistema de arquivos não tem identificador. Formate para definir opções.</string>
     <string name="error_image_too_big">A imagem é maior que o destino.</string>

@@ -447,6 +447,7 @@ static const struct sys_env LINUX_ENV = {
 	.fsck_exfat = "/system/bin/fsck.exfat",
 	.fsck_ntfs = "/system/bin/fsck.ntfs",
 	.fsck_msdos = "/system/bin/fsck_msdos",
+	.ntfsresize = "/system/bin/ntfsresize",
 	.mkfs_btrfs = "/system/bin/mkfs.btrfs",
 	.config_dir = "/data/misc/pcdisks",
 	.dm_control = "/dev/device-mapper",

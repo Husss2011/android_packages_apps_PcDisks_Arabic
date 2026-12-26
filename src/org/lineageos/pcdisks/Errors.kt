@@ -30,6 +30,8 @@ private val ERROR_TEXTS: Map<DiskError, Int> = mapOf(
     DiskError.RESIZE_UNSUPPORTED to R.string.error_resize_unsupported,
     DiskError.RESIZE_FAILED to R.string.error_resize_failed,
     DiskError.BAD_SIZE to R.string.error_bad_size,
+    DiskError.NTFS_HIBERNATED to R.string.error_ntfs_hibernated,
+    DiskError.NTFS_DIRTY to R.string.error_ntfs_dirty,
     DiskError.CHECK_FAILED to R.string.error_check_failed,
     DiskError.NO_UUID to R.string.error_no_uuid,
     DiskError.IMAGE_TOO_BIG to R.string.error_image_too_big,

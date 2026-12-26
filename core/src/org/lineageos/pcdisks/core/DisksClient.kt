@@ -32,6 +32,8 @@ enum class DiskError(val wire: String) {
     RESIZE_UNSUPPORTED("resize_unsupported"),
     RESIZE_FAILED("resize_failed"),
     BAD_SIZE("bad_size"),
+    NTFS_HIBERNATED("ntfs_hibernated"),
+    NTFS_DIRTY("ntfs_dirty"),
     CHECK_FAILED("check_failed"),
     NO_UUID("no_uuid"),
     IMAGE_TOO_BIG("image_too_big"),

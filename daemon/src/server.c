@@ -197,6 +197,9 @@ static const char *handle_list(const struct request *q)
 	char formats[128];
 	list_formats(q->s->env, formats, sizeof formats);
 	line_add(q->ok, "formats", formats);
+	char shrinks[64];
+	list_shrinkable(q->s->env, shrinks, sizeof shrinks);
+	line_add(q->ok, "shrinks", shrinks);
 	return NULL;
 }
 

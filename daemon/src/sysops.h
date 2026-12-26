@@ -28,6 +28,7 @@ struct sys_env {
 	const char *fsck_exfat;
 	const char *fsck_ntfs;
 	const char *fsck_msdos;
+	const char *ntfsresize; /* ntfs-3g's: NTFS resize is offered only when it exists */
 	const char *mkfs_btrfs;  /* not in the build: formats offer btrfs only when it exists */
 	const char *config_dir;  /* /data/misc/pcdisks: mount options and power settings */
 	const char *dm_control;  /* /dev/device-mapper */

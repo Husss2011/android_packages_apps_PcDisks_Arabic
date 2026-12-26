@@ -429,6 +429,8 @@
     <string name="error_resize_unsupported">Размер этой файловой системы нельзя изменить здесь.</string>
     <string name="error_resize_failed">Не удалось изменить размер. Проверьте файловую систему и повторите попытку.</string>
     <string name="error_bad_size">Выберите размер между минимальным и максимальным.</string>
+    <string name="error_ntfs_hibernated">Windows в режиме гибернации или использует быстрый запуск. Запустите Windows, отключите быстрый запуск, завершите работу и повторите попытку.</string>
+    <string name="error_ntfs_dirty">Windows должна сначала проверить этот раздел. Запустите Windows, завершите работу обычным образом и повторите попытку.</string>
     <string name="error_check_failed">В файловой системе есть ошибки. Сначала восстановите её.</string>
     <string name="error_no_uuid">У этой файловой системы нет идентификатора. Отформатируйте её, чтобы задать параметры.</string>
     <string name="error_image_too_big">Образ больше, чем целевой объект.</string>

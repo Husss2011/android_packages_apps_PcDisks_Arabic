@@ -153,24 +153,106 @@ static const char *find_work_mount(const struct sys_env *env, const struct sys_o
 	return mount_private(env, ops, p, dir, cap);
 }
 
-const char *read_resize_limits(const struct sys_env *env, const struct sys_ops *ops, const struct disk_info *d,
-			       const struct partition_info *p, uint64_t *min, uint64_t *max)
+typedef const char *(*min_finder)(const struct sys_env *env, const struct sys_ops *ops, const struct partition_info *p,
+				  uint64_t *min);
+
+static const char *find_ext4_limit(const struct sys_env *env, const struct sys_ops *ops, const struct partition_info *p,
+				   uint64_t *min)
+{
+	*min = find_ext4_min(env, ops, p);
+	return NULL;
+}
+
+static const char *find_btrfs_limit(const struct sys_env *env, const struct sys_ops *ops, const struct partition_info *p,
+				    uint64_t *min)
 {
 	char dir[PATH_MAX];
 	int is_private = 0;
-	if (p->number <= 0 || p->is_logical || p->is_extended)
+	if (find_work_mount(env, ops, p, dir, sizeof dir, &is_private))
+		return NULL;
+	*min = find_btrfs_min(dir, p->size);
+	if (is_private)
+		unmount_private(env, ops, dir);
+	return NULL;
+}
+
+static const char *find_f2fs_limit(const struct sys_env *env, const struct sys_ops *ops, const struct partition_info *p,
+				   uint64_t *min)
+{
+	(void)env, (void)ops, (void)p, (void)min;
+	return NULL;
+}
+
+/*
+ * What ntfsresize prints when it refuses a volume (its texts are a contract: "external tools grep for them"). A
+ * hibernated Windows (hibernation or Fast Startup) and a volume Windows did not close cleanly must be shut down
+ * properly in Windows first; resizing them would lose what Windows keeps in memory or in its journal.
+ */
+static const struct ntfs_refusal {
+	const char *mark;
+	const char *error;
+} NTFS_REFUSALS[] = {
+	{ "is hibernated", "ntfs_hibernated" },
+	{ "scheduled for check", "ntfs_dirty" },
+	{ "journal file is unclean", "ntfs_dirty" },
+	{ "NTFS is inconsistent", "ntfs_dirty" },
+	{ "bad sector", "ntfs_dirty" },
+};
+
+static const char *judge_ntfsresize(const char *out)
+{
+	for (size_t i = 0; i < sizeof NTFS_REFUSALS / sizeof *NTFS_REFUSALS; i++)
+		if (strstr(out, NTFS_REFUSALS[i].mark))
+			return NTFS_REFUSALS[i].error;
+	return "resize_failed";
+}
+
+static int has_ntfsresize(const struct sys_env *env) { return !access(env->ntfsresize, X_OK); }
+
+/* NTFS: ntfsresize --info estimates the smallest size ("You might resize at N bytes"), plus 1% like ext4. */
+static const char *find_ntfs_limit(const struct sys_env *env, const struct sys_ops *ops, const struct partition_info *p,
+				   uint64_t *min)
+{
+	static const char MARK[] = "You might resize at ";
+	char dev[PATH_MAX], out[4096];
+	if (!has_ntfsresize(env))
+		return "resize_unsupported";
+	if (p->mount_count)
+		return "mounted";
+	build_dev(env, p, dev, sizeof dev);
+	const char *argv[] = { env->ntfsresize, "--info", "--no-progress-bar", dev, NULL };
+	int code = ops->run_tool(env, argv, out, sizeof out);
+	const char *mark = strstr(out, MARK);
+	if (code || !mark)
+		return judge_ntfsresize(out);
+	uint64_t bytes = strtoull(mark + strlen(MARK), NULL, 10);
+	uint64_t need = round_up_mib(bytes + bytes / 100);
+	*min = need < p->size ? need : p->size;
+	return NULL;
+}
+
+static const struct limit_rule {
+	const char *fs;
+	min_finder find_min;
+} LIMIT_RULES[] = {
+	{ "ext4", find_ext4_limit },
+	{ "btrfs", find_btrfs_limit },
+	{ "f2fs", find_f2fs_limit },
+	{ "ntfs", find_ntfs_limit },
+};
+
+const char *read_resize_limits(const struct sys_env *env, const struct sys_ops *ops, const struct disk_info *d,
+			       const struct partition_info *p, uint64_t *min, uint64_t *max)
+{
+	const struct limit_rule *r = NULL;
+	for (size_t i = 0; i < sizeof LIMIT_RULES / sizeof *LIMIT_RULES; i++)
+		r = !strcmp(LIMIT_RULES[i].fs, p->fs) ? &LIMIT_RULES[i] : r;
+	if (!r || p->number <= 0 || p->is_logical || p->is_extended)
 		return "resize_unsupported";
 	*max = find_max_bytes(env, d, p);
 	*min = p->size;
-	if (!strcmp(p->fs, "ext4"))
-		*min = find_ext4_min(env, ops, p);
-	if (!strcmp(p->fs, "btrfs") && !find_work_mount(env, ops, p, dir, sizeof dir, &is_private)) {
-		*min = find_btrfs_min(dir, p->size);
-		if (is_private)
-			unmount_private(env, ops, dir);
-	}
-	int is_known = !strcmp(p->fs, "ext4") || !strcmp(p->fs, "btrfs") || !strcmp(p->fs, "f2fs");
-	return !is_known ? "resize_unsupported" : !*min ? "resize_failed" : NULL;
+	const char *error = r->find_min(env, ops, p, min);
+	return error ? error : !*min ? "resize_failed" : NULL;
 }
 
 /* The partition entry and the kernel's view of it. */
@@ -283,15 +365,77 @@ static const char *grow_f2fs(const struct sys_env *env, const struct sys_ops *op
 	return ops->run_tool(env, argv, detail, cap) ? "resize_failed" : NULL;
 }
 
+/*
+ * NTFS, unmounted: a test run (--no-action) first, then the real one. One --force skips ntfsresize's question; a
+ * volume marked dirty would use it up and the question would read the empty stdin and stop, so only clean volumes
+ * (read_resize_limits refused the others) are resized. Windows checks the volume on its next start.
+ */
+static const char *run_ntfsresize(const struct sys_env *env, const struct sys_ops *ops, const struct partition_info *p,
+				  const char *test, const char *size, char *detail, size_t cap)
+{
+	char dev[PATH_MAX];
+	const char *argv[MAX_ARGS] = { env->ntfsresize, "--force", "--no-progress-bar" };
+	int argc = 3;
+	build_dev(env, p, dev, sizeof dev);
+	argv[argc] = test;
+	argc += test != NULL;
+	argv[argc] = size ? "--size" : NULL;
+	argc += size != NULL;
+	argv[argc] = size;
+	argc += size != NULL;
+	argv[argc++] = dev;
+	argv[argc] = NULL;
+	return ops->run_tool(env, argv, detail, cap) ? judge_ntfsresize(detail) : NULL;
+}
+
+static const char *shrink_ntfs(const struct sys_env *env, const struct sys_ops *ops, const struct partition_info *p,
+			       uint64_t size, char *detail, size_t cap)
+{
+	char target[32];
+	if (p->mount_count)
+		return "mounted";
+	snprintf(target, sizeof target, "%llu", (unsigned long long)size);
+	const char *error = run_ntfsresize(env, ops, p, "--no-action", target, detail, cap);
+	return error ? error : run_ntfsresize(env, ops, p, NULL, target, detail, cap);
+}
+
+/* After the partition grew: ntfsresize with no size fills it. */
+static const char *grow_ntfs(const struct sys_env *env, const struct sys_ops *ops, const struct partition_info *p,
+			     uint64_t size, char *detail, size_t cap)
+{
+	(void)size;
+	return p->mount_count ? "mounted" : run_ntfsresize(env, ops, p, NULL, NULL, detail, cap);
+}
+
 /* Shrinking resizes the file system first, then the partition; growing the other way round. */
+#define TOOL_NONE SIZE_MAX /* the kernel does it (Btrfs) */
+
 static const struct resize_rule {
 	const char *fs;
 	resize_step shrink, grow;
+	size_t tool; /* offset of the tool's path in sys_env */
 } RESIZE_RULES[] = {
-	{ "ext4", shrink_ext4, grow_ext4 },
-	{ "btrfs", shrink_btrfs, grow_btrfs },
-	{ "f2fs", NULL, grow_f2fs },
+	{ "ext4", shrink_ext4, grow_ext4, offsetof(struct sys_env, resize2fs) },
+	{ "btrfs", shrink_btrfs, grow_btrfs, TOOL_NONE },
+	{ "f2fs", NULL, grow_f2fs, offsetof(struct sys_env, resize_f2fs) },
+	{ "ntfs", shrink_ntfs, grow_ntfs, offsetof(struct sys_env, ntfsresize) },
 };
+
+static int has_resize_tool(const struct sys_env *env, const struct resize_rule *r)
+{
+	return r->tool == TOOL_NONE || !access(*(const char *const *)((const char *)env + r->tool), X_OK);
+}
+
+void list_shrinkable(const struct sys_env *env, char *out, size_t cap)
+{
+	size_t n = 0;
+	out[0] = 0;
+	for (size_t i = 0; i < sizeof RESIZE_RULES / sizeof *RESIZE_RULES; i++) {
+		const struct resize_rule *r = &RESIZE_RULES[i];
+		if (r->shrink && has_resize_tool(env, r) && n + strlen(r->fs) + 2 < cap)
+			n += (size_t)snprintf(out + n, cap - n, "%s%s", n ? "," : "", r->fs);
+	}
+}
 
 const char *resize_filesystem(const struct sys_env *env, const struct sys_ops *ops, const struct disk_info *d,
 			      const struct partition_info *p, uint64_t size, step_fn step, void *ctx, char *detail,

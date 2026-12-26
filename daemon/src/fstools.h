@@ -1,6 +1,7 @@
 /*
  * File system tools beyond formatting: check and repair (e2fsck, fsck.f2fs, fsck.exfat, fsck.ntfs, fsck_msdos),
- * resize (ext4 with resize2fs, Btrfs online with BTRFS_IOC_RESIZE, F2FS grow with resize.f2fs) and taking
+ * resize (ext4 with resize2fs, Btrfs online with BTRFS_IOC_RESIZE, F2FS grow with resize.f2fs, NTFS with
+ * ntfsresize from ntfs-3g) and taking
  * ownership of a POSIX file system's root.
  */
 #pragma once
@@ -20,6 +21,8 @@ const char *read_resize_limits(const struct sys_env *env, const struct sys_ops *
 const char *resize_filesystem(const struct sys_env *env, const struct sys_ops *ops, const struct disk_info *d,
 			      const struct partition_info *p, uint64_t size, step_fn step, void *ctx, char *detail,
 			      size_t cap);
+/* The file systems a partition can shrink with on this system (its tool exists), comma separated: LIST's shrinks=. */
+void list_shrinkable(const struct sys_env *env, char *out, size_t cap);
 /* The root folder (and everything below with recursive) to uid and gid 1000, the disk owner Disks maps to Files. */
 const char *take_ownership(const struct sys_env *env, const struct sys_ops *ops, const struct partition_info *p,
 			   int recursive);

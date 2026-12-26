@@ -21,7 +21,7 @@ enum class Blocker {
 object Rules {
     val MOUNTABLE = setOf("ext4", "f2fs", "btrfs", "ntfs", "exfat", "vfat")
     private val LABELABLE = setOf("ext4", "f2fs", "btrfs", "ntfs", "exfat", "vfat")
-    val RESIZABLE = setOf("ext4", "btrfs", "f2fs")
+    val RESIZABLE = setOf("ext4", "btrfs", "f2fs", "ntfs")
     private val CHECKABLE = setOf("ext4", "f2fs", "exfat", "ntfs", "vfat")
     private val POSIX = setOf("ext4", "f2fs", "btrfs")
     private val ATA_BUSES = setOf(Bus.SATA, Bus.USB, Bus.SCSI)

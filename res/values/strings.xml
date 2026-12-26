@@ -429,6 +429,8 @@
     <string name="error_resize_unsupported">This file system cannot be resized here.</string>
     <string name="error_resize_failed">Resizing failed. Check the file system and try again.</string>
     <string name="error_bad_size">Choose a size between the smallest and the largest.</string>
+    <string name="error_ntfs_hibernated">Windows is hibernated or uses Fast Startup. Start Windows, turn off Fast Startup, shut it down, then try again.</string>
+    <string name="error_ntfs_dirty">Windows needs to check this partition first. Start Windows, shut it down normally, then try again.</string>
     <string name="error_check_failed">The file system has errors. Repair it first.</string>
     <string name="error_no_uuid">This file system has no identifier. Format it to set options.</string>
     <string name="error_image_too_big">The image is larger than the target.</string>

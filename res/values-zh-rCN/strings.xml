@@ -458,4 +458,11 @@
     <plurals name="value_minutes">
         <item quantity="other">%1$d 分钟</item>
     </plurals>
+
+    <!-- The daily health check's notification. -->
+    <string name="health_watch_channel">磁盘健康</string>
+    <string name="health_watch_warning_title">%1$s 需要注意</string>
+    <string name="health_watch_warning_text">该磁盘报告了一些问题。请备份其中的文件，并打开“磁盘”查看。</string>
+    <string name="health_watch_failing_title">%1$s 即将损坏</string>
+    <string name="health_watch_failing_text">该磁盘可能很快停止工作。请立即将文件复制到另一块磁盘。</string>
 </resources>

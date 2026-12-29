@@ -467,4 +467,11 @@
         <item quantity="many">%1$d минут</item>
         <item quantity="other">%1$d минуты</item>
     </plurals>
+
+    <!-- The daily health check's notification. -->
+    <string name="health_watch_channel">Состояние дисков</string>
+    <string name="health_watch_warning_title">%1$s требует внимания</string>
+    <string name="health_watch_warning_text">Диск сообщает о проблемах. Сохраните резервную копию файлов и откройте «Диски», чтобы проверить его.</string>
+    <string name="health_watch_failing_title">%1$s выходит из строя</string>
+    <string name="health_watch_failing_text">Диск может скоро перестать работать. Скопируйте файлы на другой диск прямо сейчас.</string>
 </resources>

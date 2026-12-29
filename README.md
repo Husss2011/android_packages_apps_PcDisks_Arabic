@@ -163,6 +163,13 @@ disk with `O_EXCL`, zeroes its first and last MiB and writes the table.
   log page 0x06. The Health pane reads again every 5 s while a test runs.
 - Drive settings (SATA only, when IDENTIFY says so): standby timer with IDLE (0xE3) and APM with SET FEATURES
   (0x05, 0x85 to turn it off).
+- Daily check (`HealthWatchJob`, `core/HealthWatch.kt`): a periodic job (once a day, persisted) in the person's user,
+  scheduled by `HealthWatchReceiver` on `BOOT_COMPLETED` (not in the headless system user), reads the health of every
+  NVMe, SATA, USB and SCSI disk with media through pc-disksd. It keeps one line per disk and day in the app's
+  `files/health_history` (`day key status life_used temperature`, `-` when not reported, the last 400 lines; the key
+  is the serial, else model and name) and posts a notification (channel "Disk health") when a disk reaches "needs
+  attention" or "failing", once per status: again only when it gets worse. Tapping it opens Disks. On by default, as
+  the warning is the point; the channel can be turned off in the app's notification settings.
 
 ## Protocol (version 1)
 

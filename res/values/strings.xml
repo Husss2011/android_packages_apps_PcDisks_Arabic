@@ -461,4 +461,11 @@
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
+
+    <!-- The daily health check's notification. -->
+    <string name="health_watch_channel">Disk health</string>
+    <string name="health_watch_warning_title">%1$s needs attention</string>
+    <string name="health_watch_warning_text">The disk reports some problems. Keep a backup of its files and open Disks to check it.</string>
+    <string name="health_watch_failing_title">%1$s is failing</string>
+    <string name="health_watch_failing_text">The disk may stop working soon. Copy its files to another disk now.</string>
 </resources>

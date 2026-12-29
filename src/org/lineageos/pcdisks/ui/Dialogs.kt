@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.Warning
@@ -76,6 +75,7 @@ import org.lineageos.pcdisks.core.Sizes
 import org.lineageos.pcdisks.core.TableKind
 import org.lineageos.pcdisks.core.Warning
 import org.lineageos.pcdisks.core.Warnings
+import org.lineageos.pcui.scroll.desktopVerticalScroll
 
 /** Every dialog of the window, by kind. */
 private val DIALOGS: Map<Class<out DisksDialog>, @Composable (DisksViewModel, DisksDialog) -> Unit> = mapOf(
@@ -197,7 +197,7 @@ private fun FormatDialog(vm: DisksViewModel, p: Partition) {
         icon = { DialogIcon(Icons.Outlined.CleaningServices, isDanger = true) },
         title = { Text(stringResource(R.string.format_title, partitionTitle(context, p)), fontWeight = FontWeight.SemiBold) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.desktopVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 EraseWarning(
                     stringResource(R.string.format_warning, partitionFullName(context, p, locale), diskFullName(context, disk)),
                     Warnings.forPartition(p, disk),
@@ -261,7 +261,7 @@ private fun CreateDialog(vm: DisksViewModel, free: FreeSpace) {
         icon = { DialogIcon(Icons.Outlined.AddCircleOutline) },
         title = { Text(stringResource(R.string.create_title), fontWeight = FontWeight.SemiBold) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()).widthIn(min = 420.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.desktopVerticalScroll(rememberScrollState()).widthIn(min = 420.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.create_text, sizeText(free.size), diskFullName(context, disk)), style = MaterialTheme.typography.bodyMedium)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
@@ -337,7 +337,7 @@ private fun EraseDiskDialog(vm: DisksViewModel, name: String) {
         icon = { DialogIcon(Icons.Outlined.DeleteForever, isDanger = true) },
         title = { Text(stringResource(R.string.erase_title, diskTitle(context, disk)), fontWeight = FontWeight.SemiBold) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.desktopVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 EraseWarning(stringResource(R.string.table_warning, diskFullName(context, disk)), Warnings.forDisk(disk, vm.snapshot))
                 Text(stringResource(R.string.erase_how), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 ERASE_HINTS.forEach { (value, texts) -> ChoiceRow(value, mode, stringResource(texts.first), stringResource(texts.second)) { mode = it } }
@@ -410,7 +410,7 @@ private fun ShortcutsDialog(vm: DisksViewModel) {
         icon = { DialogIcon(Icons.Outlined.Keyboard) },
         title = { Text(stringResource(R.string.action_shortcuts), fontWeight = FontWeight.SemiBold) },
         text = {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.heightIn(max = 480.dp).desktopVerticalScroll(rememberScrollState())) {
                 COMMAND_NAMES.forEach { (command, name) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(name), modifier = Modifier.weight(1f))

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -60,6 +59,7 @@ import org.lineageos.pcdisks.core.PowerChoices
 import org.lineageos.pcdisks.core.Sizes
 import org.lineageos.pcdisks.core.TableKind
 import org.lineageos.pcdisks.core.Warnings
+import org.lineageos.pcui.scroll.desktopVerticalScroll
 
 @Composable
 private fun CheckRow(text: Int, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
@@ -90,7 +90,7 @@ private fun SimpleDialog(vm: DisksViewModel, title: String, confirm: @Composable
     AlertDialog(
         onDismissRequest = { vm.closeDialog() },
         title = { Text(title) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() } },
+        text = { Column(Modifier.desktopVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() } },
         confirmButton = confirm,
         dismissButton = { CancelButton(vm) },
     )
@@ -299,7 +299,7 @@ fun BenchmarkDialog(vm: DisksViewModel, target: Target) {
         onDismissRequest = { if (!isRunning) vm.closeDialog() },
         title = { Text(stringResource(R.string.bench_title)) },
         text = {
-            Column(Modifier.widthIn(min = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.widthIn(min = 520.dp).desktopVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.bench_samples))
                     SAMPLE_CHOICES.forEach { n -> androidx.compose.material3.FilterChip(selected = samples == n, onClick = { samples = n }, label = { Text("$n") }) }

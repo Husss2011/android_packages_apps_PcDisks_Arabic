@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
@@ -88,6 +87,7 @@ import org.lineageos.pcdisks.core.PartitionAction
 import org.lineageos.pcdisks.core.PartitionMap
 import org.lineageos.pcdisks.core.Segment
 import org.lineageos.pcdisks.core.TableKind
+import org.lineageos.pcui.scroll.desktopVerticalScroll
 
 private val CELL_SHAPE = RoundedCornerShape(12.dp)
 private const val BAND_HEIGHT = 72
@@ -104,7 +104,7 @@ fun PartitionsView(vm: DisksViewModel, disk: Disk) {
 @Composable
 fun PaneColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().desktopVerticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
         content = content,
     )

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Album
@@ -56,6 +55,7 @@ import org.lineageos.pcdisks.R
 import org.lineageos.pcdisks.core.Bus
 import org.lineageos.pcdisks.core.Disk
 import org.lineageos.pcdisks.core.HealthStatus
+import org.lineageos.pcui.scroll.desktopVerticalScroll
 
 private val ROW_SHAPE = RoundedCornerShape(16.dp)
 const val SIDEBAR_WIDTH = 280
@@ -92,7 +92,7 @@ fun healthColor(status: HealthStatus): Color {
 fun Sidebar(vm: DisksViewModel) {
     Column(
         Modifier.width(SIDEBAR_WIDTH.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer)
-            .verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            .desktopVerticalScroll(rememberScrollState()).padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(Modifier.padding(start = 8.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
